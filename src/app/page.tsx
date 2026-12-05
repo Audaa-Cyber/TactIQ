@@ -37,11 +37,17 @@ export default function Home() {
     const months = monthNames.map((name, i) => ({ name, count: posts.filter(p => new Date(p.created_at).getMonth() === i).length }));
     const best = [...posts].sort((a,b) => (b.likes || 0) - (a.likes || 0))[0];
     const active = [...months].sort((a,b) => b.count-a.count)[0];
+    const dayCounts = new Map<string, number>();
+    posts.forEach(post => { const key = new Date(post.created_at).toISOString().slice(0,10); dayCounts.set(key, (dayCounts.get(key)||0)+1); });
+    const busiest = [...dayCounts.entries()].sort((a,b)=>b[1]-a[1])[0];
+    const days = [...new Set(posts.map(post => new Date(post.created_at).toISOString().slice(0,10)))].sort();
+    let longestStreak = 0, streak = 0, previous = "";
+    days.forEach(day => { const current = new Date(day+"T00:00:00Z").getTime(); const prior = previous ? new Date(previous+"T00:00:00Z").getTime() : 0; streak = previous && current-prior===86400000 ? streak+1 : 1; longestStreak = Math.max(longestStreak,streak); previous=day; });
     const words = new Map<string, number>();
     const stop = new Set(["the","and","for","you","that","this","with","are","was","but","have","from","your","just","not","what","when","how","its","it's","they","their","our","all","can","will","about","into","out","one","who","get","got","like","more","than","been","being","http","https","t","co"]);
     posts.forEach(p => (p.text.toLowerCase().match(/[a-z][a-z0-9_]{3,}/g) || []).forEach(w => { if (!stop.has(w)) words.set(w, (words.get(w)||0)+1); }));
     const topWords = [...words.entries()].sort((a,b)=>b[1]-a[1]).slice(0,5);
-    return { count: posts.length, likes: total("likes"), reposts: total("reposts"), replies: total("replies"), months, best, active, topWords, avg: posts.length ? Math.round((total("likes")+total("reposts")+total("replies"))/posts.length) : 0 };
+    return { count: posts.length, busiest, longestStreak, likes: total("likes"), reposts: total("reposts"), replies: total("replies"), months, best, active, topWords, avg: posts.length ? Math.round((total("likes")+total("reposts")+total("replies"))/posts.length) : 0 };
   }, [recap]);
 
   return (
@@ -88,6 +94,18 @@ export default function Home() {
           <b>{year}</b>
         </div>
         <div className="recap-title"><span className="overline">A YEAR IN REVIEW</span><h1>Look what<br/>you <i>put out there.</i></h1><p>{recap.coverage.note}</p></div>
+        <section className="streak-feature">
+          <div className="streak-rays" aria-hidden="true">{Array.from({length:12},(_,i)=><i key={i} style={{"--ray":i} as React.CSSProperties}/>)}</div>
+          <span className="streak-label">LONGEST STREAK</span>
+          <strong className="streak-number">{stats!.longestStreak}</strong>
+          <h2>days in a row.</h2>
+          <article className="busiest-day">
+            <span>BUSIEST DAY</span>
+            <strong>{stats!.busiest ? new Date(stats!.busiest[0]+"T12:00:00").toLocaleDateString("en",{day:"numeric",month:"long"}) : "No posts yet"}</strong>
+            <p>{stats!.busiest ? `${stats!.busiest[1]} posts in one day. What was going on? 👀` : "Your posting moments will show up here."}</p>
+          </article>
+          <span className="streak-confetti confetti-one">✳</span><span className="streak-confetti confetti-two">✳</span>
+        </section>
         <div className="numbers-grid">
           <article className="number-feature"><span>POSTS PUBLISHED</span><strong>{fmt(stats!.count)}</strong><small>little pieces of you, out in the world</small></article>
           <article><span>LIKES RECEIVED</span><strong>{fmt(stats!.likes)}</strong><small>on collected posts</small></article>
