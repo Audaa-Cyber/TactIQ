@@ -4,7 +4,7 @@ import { FormEvent, useEffect, useMemo, useState } from "react";
 
 type Post = { id: string; text: string; created_at: string; created_timestamp?: number; likes?: number; reposts?: number; replies?: number; views?: number; url?: string };
 type Profile = { name: string; screen_name: string; avatar_url?: string | null; banner_url?: string | null; description?: string; followers?: number; following?: number; statuses?: number };
-type Recap = { profile: Profile; posts: Post[]; year: number; coverage: { pages: number; complete: boolean; note: string } };
+type Recap = { profile: Profile; posts: Post[]; year: number; coverage: { pages: number; complete: boolean; note: string; provider?: string; sources?: string[]; workerErrors?: string[] } };
 
 const fmt = (n: number) => Intl.NumberFormat("en", { notation: n > 9999 ? "compact" : "standard", maximumFractionDigits: 1 }).format(n);
 const monthNames = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
@@ -178,7 +178,7 @@ export default function Home() {
           <article className="insight-card words-card"><span className="section-index">02 / YOUR VOCABULARY</span><h2>Your words,<br/><i>on repeat.</i></h2><div className="word-cloud">{stats!.topWords.length ? stats!.topWords.map(([w,n],i)=><span className={i===0?"word-main":""} key={w}>{w}<sup>{n}</sup></span>) : <p>Not enough text to find a pattern yet.</p>}</div></article>
         </div>
         {stats!.best && <article className="top-post"><span className="section-index">03 / THE ONE THAT TRAVELLED</span><h2>{stats!.best.text}</h2><div className="post-stats"><span>♥ {fmt(stats!.best.likes||0)}</span><span>↻ {fmt(stats!.best.reposts||0)}</span><span>{new Date(stats!.best.created_at).toLocaleDateString()}</span>{stats!.best.url && <a href={stats!.best.url} target="_blank" rel="noreferrer">READ POST ↗</a>}</div></article>}
-        <p className="data-note">Based on {recap.posts.length.toLocaleString()} public posts returned by FxEmbed. {recap.coverage.complete ? "We reached the beginning of the year in the available timeline." : "This is a partial sample, not a complete account archive."} Engagement totals reflect current visible counts, not counts at publication.</p>
+        <p className="data-note">Based on {recap.posts.length.toLocaleString()} posts collected via {recap.coverage.provider || "available public sources"}. {recap.coverage.complete ? "The public timeline reached the beginning of the selected year." : "This is a partial sample, not a complete account archive."} Engagement totals reflect current visible counts, not counts at publication.</p>
         <button className="create-button again-button" onClick={()=>{setRecap(null);setHandle("");setStoryIndex(0);}}>MAKE ANOTHER YEARBOOK ↗</button>
       </section>}
       <footer className="page-footer"><span>YEARBOOK © {year}</span><span>INDEPENDENT PROJECT · NOT AFFILIATED WITH X</span><span>PUBLIC DATA · NO LOGIN</span></footer>
