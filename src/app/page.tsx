@@ -14,21 +14,20 @@ export default function Home() {
   const [year, setYear] = useState(2026);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  const [progress, setProgress] = useState("");
   const [recap, setRecap] = useState<Recap | null>(null);
 
   async function generate(e: FormEvent) {
     e.preventDefault();
-    const clean = handle.trim().replace(/^@/, "").replace(/https?:\/\/(www\.)?x\.com\//, "").split(/[/?#]/)[0];
+    const clean = handle.trim().replace(/^@/, "").replace(/https?:\\/\\/(www\\.)?x\\.com\\//, "").split(/[/?#]/)[0];
     if (!/^[A-Za-z0-9_]{1,15}$/.test(clean)) { setError("Enter a valid X username."); return; }
-    setBusy(true); setError(""); setRecap(null); setProgress("Finding profile…");
+    setBusy(true); setError(""); setRecap(null);
     try {
       const res = await fetch(`/api/recap?handle=${encodeURIComponent(clean)}&year=${year}`);
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || "Couldn't retrieve this profile.");
       setRecap(data);
     } catch (err) { setError(err instanceof Error ? err.message : "Something went wrong."); }
-    finally { setBusy(false); setProgress(""); }
+    finally { setBusy(false); }
   }
 
   const stats = useMemo(() => {
@@ -46,41 +45,65 @@ export default function Home() {
   }, [recap]);
 
   return (
-    <main className="shell">
-      <nav className="nav"><a className="wordmark" href="#"><span className="mark">x</span> wrapped<span className="year-tag">{year}</span></a><span className="nav-note">YOUR YEAR, IN POSTS.</span><a className="nav-link" href="https://github.com/Audaa-Cyber/TactIQ" target="_blank" rel="noreferrer">OPEN SOURCE ↗</a></nav>
-      {!recap ? <section className="hero">
-        <div className="eyebrow"><span className="pulse"/> THE YEAR ON X, REPLAYED</div>
-        <h1>Your year.<br/><em>In posts.</em></h1>
-        <p className="intro">A little look back at everything you put out into the world. Your posts, your patterns, your standout moments.</p>
-        <form className="search" onSubmit={generate}>
-          <span className="at">@</span><input value={handle} onChange={e=>setHandle(e.target.value)} placeholder="Enter your X username" aria-label="X username" disabled={busy}/>
-          <select value={year} onChange={e=>setYear(Number(e.target.value))} aria-label="Recap year"><option value="2026">2026</option><option value="2025">2025</option><option value="2024">2024</option></select>
-          <button disabled={busy}>{busy ? "COLLECTING…" : "MAKE MY RECAP ↗"}</button>
-        </form>
-        {busy && <div className="progress">{progress || "Collecting public posts. This can take a moment."}<span className="loader"/></div>}
-        {error && <p className="error">{error}</p>}
-        <div className="privacy"><span>↗</span> No X login. No account. No data stored by us.</div>
-        <div className="hero-bottom"><span>BUILT FOR THE CHRONICALLY ONLINE</span><span>01 / 03</span></div>
-      </section> : <section className="results">
-        <div className="result-top"><button className="back" onClick={()=>setRecap(null)}>← NEW RECAP</button><span className="eyebrow">YOUR {year.toString()} ON X</span><button className="back" onClick={()=>window.print()}>SAVE RECAP ↗</button></div>
-        <div className="profile"><img src={recap.profile.avatar_url || ""} alt="" /><div><h2>{recap.profile.name}</h2><p>@{recap.profile.screen_name}</p></div><span className="profile-year">{year}</span></div>
-        <div className="results-heading"><h1>The year<br/><em>you showed up.</em></h1><p>{recap.coverage.note}</p></div>
-        <div className="stat-grid">
-          <article className="stat-card big"><span>POSTS PUBLISHED</span><strong>{fmt(stats!.count)}</strong><small>posts collected from {year}</small></article>
-          <article className="stat-card"><span>LIKES RECEIVED</span><strong>{fmt(stats!.likes)}</strong><small>on collected posts</small></article>
-          <article className="stat-card"><span>REPOSTS</span><strong>{fmt(stats!.reposts)}</strong><small>on collected posts</small></article>
-          <article className="stat-card"><span>REPLIES</span><strong>{fmt(stats!.replies)}</strong><small>on collected posts</small></article>
-          <article className="stat-card"><span>AVG. ENGAGEMENT</span><strong>{fmt(stats!.avg)}</strong><small>interactions per post</small></article>
+    <main className="page-shell">
+      <header className="topbar">
+        <a className="brand" href="#"><span className="brand-symbol">x</span><span>yearbook</span></a>
+        <span className="top-caption">A LITTLE LOOK BACK AT YOUR YEAR</span>
+        <a className="source-link" href="https://github.com/Audaa-Cyber/TactIQ" target="_blank" rel="noreferrer">THE PROJECT ↗</a>
+      </header>
+
+      {!recap ? <section className="cover-card">
+        <div className="cover-copy">
+          <div className="overline"><span className="tiny-star">✳</span> YOUR YEAR ON X, COLLECTED</div>
+          <h1>Every post<br/>has a <i>story.</i></h1>
+          <p className="cover-description">The little things you said, the things that took off, and the moments that made your year yours.</p>
+          <form className="lookup" onSubmit={generate}>
+            <label htmlFor="handle">YOUR X USERNAME</label>
+            <div className="lookup-row">
+              <span className="input-at">@</span>
+              <input id="handle" value={handle} onChange={e=>setHandle(e.target.value)} placeholder="yourusername" aria-label="X username" disabled={busy}/>
+              <select value={year} onChange={e=>setYear(Number(e.target.value))} aria-label="Recap year"><option value="2026">2026</option><option value="2025">2025</option><option value="2024">2024</option></select>
+            </div>
+            <button className="create-button" disabled={busy}>{busy ? <><span className="spinner"/> GATHERING YOUR POSTS</> : <>MAKE MY YEARBOOK <span>↗</span></>}</button>
+          </form>
+          {error && <p className="error">{error}</p>}
+          <div className="privacy-note"><span>✦</span> No login needed. Just your public posts.</div>
         </div>
-        <div className="insights">
-          <article className="panel activity"><div className="panel-label">01 / YOUR RHYTHM</div><h3>You were most active in <em>{stats!.active.name}</em>.</h3><div className="bars">{stats!.months.map(m=><div className="bar-wrap" key={m.name}><div className="bar" style={{height:`${Math.max(4,(m.count/Math.max(1,...stats!.months.map(x=>x.count)))*100)}%`}}/><span>{m.name}</span></div>)}</div></article>
-          <article className="panel vocab"><div className="panel-label">02 / YOUR VOCABULARY</div><h3>Words you kept coming back to.</h3><div className="word-list">{stats!.topWords.length ? stats!.topWords.map(([w,n])=><div key={w}><span>{w}</span><b>{n}</b></div>) : <p>Not enough text to find a pattern yet.</p>}</div></article>
+        <div className="art-panel" aria-hidden="true">
+          <div className="art-orbit orbit-one"/><div className="art-orbit orbit-two"/>
+          <div className="art-sun"/>
+          <div className="art-ribbon ribbon-back"/>
+          <div className="art-ribbon ribbon-front"/>
+          <div className="art-flower"><span/><span/><span/><span/><span/><b/></div>
+          <div className="art-sticker sticker-top">A YEAR<br/>WELL SAID</div>
+          <div className="art-sticker sticker-bottom">VOL. 2026 <span>✳</span></div>
+          <div className="art-caption">THE THINGS<br/>YOU PUT OUT<br/>INTO THE WORLD.</div>
         </div>
-        {stats!.best && <article className="best-post"><div className="panel-label">03 / YOUR TOP POST · BY LIKES</div><p>{stats!.best.text}</p><div className="post-meta"><span>♥ {fmt(stats!.best.likes||0)}</span><span>↻ {fmt(stats!.best.reposts||0)}</span><span>↗ {new Date(stats!.best.created_at).toLocaleDateString()}</span>{stats!.best.url && <a href={stats!.best.url} target="_blank" rel="noreferrer">VIEW POST ↗</a>}</div></article>}
-        <div className="footnote">Based on {recap.posts.length.toLocaleString()} public posts returned by FxEmbed. {recap.coverage.complete ? "The requested year appears fully covered." : "This is a partial sample, not a complete account archive."} Engagement totals reflect current visible counts, not counts at publication.</div>
-        <button className="again" onClick={()=>{setRecap(null);setHandle("")}}>MAKE ANOTHER RECAP ↗</button>
+        <div className="card-foot"><span>MADE OF MOMENTS, BIG & SMALL</span><span>EST. 2026&nbsp; · &nbsp;01</span></div>
+      </section> : <section className="recap-card">
+        <div className="recap-toolbar"><button onClick={()=>setRecap(null)}>← START OVER</button><span>YOUR YEARBOOK · {year}</span><button onClick={()=>window.print()}>SAVE RECAP ↗</button></div>
+        <div className="recap-profile">
+          <img src={recap.profile.avatar_url || ""} alt=""/>
+          <div><strong>{recap.profile.name}</strong><span>@{recap.profile.screen_name}</span></div>
+          <b>{year}</b>
+        </div>
+        <div className="recap-title"><span className="overline">A YEAR IN REVIEW</span><h1>Look what<br/>you <i>put out there.</i></h1><p>{recap.coverage.note}</p></div>
+        <div className="numbers-grid">
+          <article className="number-feature"><span>POSTS PUBLISHED</span><strong>{fmt(stats!.count)}</strong><small>little pieces of you, out in the world</small></article>
+          <article><span>LIKES RECEIVED</span><strong>{fmt(stats!.likes)}</strong><small>on collected posts</small></article>
+          <article><span>REPOSTS</span><strong>{fmt(stats!.reposts)}</strong><small>on collected posts</small></article>
+          <article><span>REPLIES</span><strong>{fmt(stats!.replies)}</strong><small>on collected posts</small></article>
+          <article><span>AVG. ENGAGEMENT</span><strong>{fmt(stats!.avg)}</strong><small>interactions per post</small></article>
+        </div>
+        <div className="recap-insights">
+          <article className="insight-card activity-card"><span className="section-index">01 / YOUR RHYTHM</span><h2>You came alive<br/>in <i>{stats!.active.name}.</i></h2><div className="month-bars">{stats!.months.map(m=><div key={m.name}><span className="month-bar" style={{height:`${Math.max(4,(m.count/Math.max(1,...stats!.months.map(x=>x.count)))*100)}%`}}/><small>{m.name}</small></div>)}</div></article>
+          <article className="insight-card words-card"><span className="section-index">02 / YOUR VOCABULARY</span><h2>Your words,<br/><i>on repeat.</i></h2><div className="word-cloud">{stats!.topWords.length ? stats!.topWords.map(([w,n],i)=><span className={i===0?"word-main":""} key={w}>{w}<sup>{n}</sup></span>) : <p>Not enough text to find a pattern yet.</p>}</div></article>
+        </div>
+        {stats!.best && <article className="top-post"><span className="section-index">03 / THE ONE THAT TRAVELLED</span><h2>{stats!.best.text}</h2><div className="post-stats"><span>♥ {fmt(stats!.best.likes||0)}</span><span>↻ {fmt(stats!.best.reposts||0)}</span><span>{new Date(stats!.best.created_at).toLocaleDateString()}</span>{stats!.best.url && <a href={stats!.best.url} target="_blank" rel="noreferrer">READ POST ↗</a>}</div></article>}
+        <p className="data-note">Based on {recap.posts.length.toLocaleString()} public posts returned by FxEmbed. {recap.coverage.complete ? "We reached the beginning of the year in the available timeline." : "This is a partial sample, not a complete account archive."} Engagement totals reflect current visible counts, not counts at publication.</p>
+        <button className="create-button again-button" onClick={()=>{setRecap(null);setHandle("")}}>MAKE ANOTHER YEARBOOK ↗</button>
       </section>}
-      <footer><span>© {year} X WRAPPED</span><span>INDEPENDENT COMMUNITY PROJECT · NOT AFFILIATED WITH X</span><span>DATA BY FXEMBED</span></footer>
+      <footer className="page-footer"><span>YEARBOOK © {year}</span><span>INDEPENDENT PROJECT · NOT AFFILIATED WITH X</span><span>PUBLIC DATA · NO LOGIN</span></footer>
     </main>
   );
 }
