@@ -39,7 +39,7 @@ export default function Home() {
         const merged = new Map<string, Post>();
         [...data.posts, ...archiveYear].forEach(post => merged.set(post.id, { ...merged.get(post.id), ...post }));
         data.posts = [...merged.values()].sort((a,b)=>(b.created_timestamp || Date.parse(b.created_at))-(a.created_timestamp || Date.parse(a.created_at)));
-        data.coverage = { ...data.coverage, complete: true, provider: "X archive + " + (data.coverage.provider || "public timeline"), note: "Your official X archive was merged with public timeline results. Archive coverage reflects the export you supplied." };
+        data.coverage = { ...data.coverage, complete: archiveYear.length > 0, provider: "X archive + " + (data.coverage.provider || "public timeline"), note: archiveYear.length ? "Your official X archive was merged with public timeline results. Archive coverage reflects the export you supplied." : "The selected archive contained no posts for this year, so only public timeline results are shown." };
       }
       setRecap(data);
     } catch (err) { setError(err instanceof Error ? err.message : "Something went wrong."); }
