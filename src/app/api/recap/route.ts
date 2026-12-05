@@ -28,6 +28,31 @@ export async function GET(request: NextRequest) {
     if (!profile?.screen_name) throw new Error("We couldn't find that public X profile.");
     if (profile.protected) throw new Error("This account is private. Only public profiles are supported.");
 
+    const scraperUrl = process.env.SCRAPER_SERVICE_URL;
+    const scraperToken = process.env.SCRAPER_SERVICE_TOKEN;
+    if (scraperUrl && scraperToken) {
+      const endpoint = new URL(`/timeline/${encodeURIComponent(handle)}`, scraperUrl);
+      endpoint.searchParams.set("year", String(year));
+      endpoint.searchParams.set("limit", "2000");
+      const deepResponse = await fetch(endpoint, {
+        headers: { Accept: "application/json", Authorization: `Bearer ${scraperToken}` },
+        cache: "no-store",
+        signal: AbortSignal.timeout(55000),
+      });
+      if (deepResponse.ok) {
+        const deepData = await deepResponse.json();
+        const deepPosts: ApiPost[] = Array.isArray(deepData.posts) ? deepData.posts : [];
+        const unique = new Map<string, ApiPost>();
+        for (const post of deepPosts) if (post.id) unique.set(post.id, post);
+        const orderedDeep = [...unique.values()].sort((a,b)=>(b.created_timestamp||Date.parse(b.created_at||""))-(a.created_timestamp||Date.parse(a.created_at||"")));
+        return NextResponse.json({
+          profile, year, posts: orderedDeep,
+          coverage: { ...(deepData.coverage || {}), provider: "scweet", note: deepData.coverage?.note || "Collected using the optional Scweet service. Historical completeness is not guaranteed." }
+        }, { headers: { "Cache-Control": "no-store" } });
+      }
+      // The public FxEmbed source remains the fallback if the optional worker is unavailable.
+    }
+
     const start = Math.floor(Date.UTC(year, 0, 1) / 1000);
     const end = Math.floor(Date.UTC(year + 1, 0, 1) / 1000);
     const posts = new Map<string, ApiPost>();
