@@ -46,3 +46,10 @@
 .story-download{display:block;width:100%;border:1px solid #dcd3c6;border-radius:5px;padding:15px;margin-top:8px;background:#fffdf8}
 .story-download:hover{background:#fff}
 @media(max-width:760px){.story-deck{padding:13px;margin:18px 0 26px}.story-card{min-height:480px;padding:42px 24px}.story-value{font-size:clamp(82px,22vw,145px);margin:74px 0 20px}.story-card h2{font-size:30px}.story-card p{font-size:13px}.story-brand{left:24px;bottom:22px;font-size:8px}.story-decoration-a{font-size:130px;right:-5px}.story-decoration-b{font-size:60px}.story-controls>button{font-size:8px}.story-topline{font-size:8px}}
+
+.story-progress{display:flex;gap:5px;margin:-5px 0 13px}
+.story-progress span{height:3px;flex:1;border-radius:4px;background:#ddd5c9;transition:background .25s}
+.story-progress span.filled{background:#2945f5}
+.story-card{touch-action:pan-y;user-select:none}
+.story-controls button:focus-visible,.story-dots button:focus-visible,.story-download:focus-visible{outline:2px solid #2945f5;outline-offset:4px}
+@media(prefers-reduced-motion:reduce){.story-card{animation:none}.story-progress span{transition:none}*{scroll-behavior:auto!important}}
