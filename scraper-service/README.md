@@ -30,3 +30,9 @@ The browser never receives either secret. If the service is not configured, Year
 `GET /timeline/{handle}?year=2026&limit=2000`
 
 Requires `Authorization: Bearer <SCRAPER_SERVICE_TOKEN>`.
+
+## Optional twscrape fallback
+
+The service also exposes `GET /timeline-twscrape/{handle}?year=2026&limit=2000`.
+
+Configure `TWSCRAPE_COOKIES_JSON` as a server-only JSON array of objects with a stable `label` and a cookie string containing both `auth_token` and `ct0`. Set `TWSCRAPE_DB` to a persistent writable database path (for example, `/data/twscrape.db`). Never commit real cookies or mount this endpoint publicly. Use dedicated accounts only, and understand that X may rate-limit, lock, or suspend them. This is an optional fallback, not a way to bypass X access controls or rate limits.
