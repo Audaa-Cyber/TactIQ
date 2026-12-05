@@ -2,8 +2,8 @@ import type { Metadata } from "next";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "X Wrapped — Your year, in posts.",
-  description: "A visual recap of your year on X. No login required.",
+  title: "Yearbook — Your year on X, in posts.",
+  description: "A visual year-in-review made from your public X posts. No login or account connection required.",
 };
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
