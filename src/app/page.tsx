@@ -73,7 +73,7 @@ export default function Home() {
           views: Number(tweet.views || 0),
           url: tweet.id_str ? `https://x.com/i/status/${String(tweet.id_str)}` : undefined,
         };
-      }).filter((post: Post) => post.id && post.created_timestamp > 0);
+      }).filter((post: Post) => post.id && typeof post.created_timestamp === "number" && post.created_timestamp > 0);
       if (!normalized.length) throw new Error("No usable posts were found in this archive file.");
       setArchivePosts(normalized);
       setArchiveName(file.name);
