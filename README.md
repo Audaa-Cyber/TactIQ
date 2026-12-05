@@ -14,7 +14,8 @@ Early MVP. Yearbook combines available public timeline providers and can merge a
 - FxEmbed public FxTwitter API
 - No database, user accounts, or persistent storage
 - Swipe, keyboard, and button navigation between recap stories
-- Download individual story cards as 1080 × 1350 PNG files\n- Import the `tweets.js` file from an official X archive export locally; the file is processed in the browser and is not uploaded
+- Download individual story cards as 1080 × 1350 PNG files
+- Import the `tweets.js` file from an official X archive export locally; the file is processed in the browser and is not uploaded
 - Responsive story layout with reduced-motion support
 - GitHub Actions checks for linting and production builds
 
