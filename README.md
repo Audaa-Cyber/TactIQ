@@ -57,3 +57,14 @@ MIT
 - **tweetkit-x** is intentionally not integrated: its own documentation warns that automating a logged-in X session violates X's Terms and can put the account at risk.
 
 Set `SCRAPER_SERVICE_URL` and `SCRAPER_SERVICE_TOKEN` on the Next.js server to enable Scweet. Leave them unset to use FxEmbed only. Never expose `SCWEET_AUTH_TOKEN` to the browser or commit it.
+
+
+## Scraper fallback order
+
+When the private scraper service is configured, Yearbook tries providers in this order:
+
+1. **Scweet**: first authenticated timeline provider.
+2. **twscrape**: second authenticated timeline provider if Scweet errors or returns no matching posts.
+3. **FxEmbed / FxTwitter**: public no-login fallback if both authenticated providers fail or are unavailable.
+
+The authenticated providers require operator-managed X sessions. Visitors never provide X credentials. The scraper service is optional; without it, Yearbook uses FxEmbed directly. Session-based scraping carries account and platform-policy risks and is not a way to evade rate limits. See `docs/DATA-SOURCES.md`.
