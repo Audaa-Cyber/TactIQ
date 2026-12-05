@@ -19,15 +19,6 @@ export default function Home() {
   const [storyIndex, setStoryIndex] = useState(0);
   const [touchStart, setTouchStart] = useState<number | null>(null);
 
-  useEffect(() => {
-    if (!recap) return;
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "ArrowRight") setStoryIndex(index => Math.min(stories.length - 1, index + 1));
-      if (event.key === "ArrowLeft") setStoryIndex(index => Math.max(0, index - 1));
-    };
-    window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
-  }, [recap, stories.length]);
 
   async function generate(e: FormEvent) {
     e.preventDefault();
@@ -74,6 +65,16 @@ export default function Home() {
       { eyebrow: "THE POST THAT TRAVELLED", value: stats.best ? fmt(stats.best.likes || 0) : "—", title: "Your most-liked post.", detail: bestText.slice(0,150) }
     ];
   }, [stats, recap, year]);
+
+  useEffect(() => {
+    if (!recap) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "ArrowRight") setStoryIndex(index => Math.min(stories.length - 1, index + 1));
+      if (event.key === "ArrowLeft") setStoryIndex(index => Math.max(0, index - 1));
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [recap, stories.length]);
 
   async function downloadStory() {
     const story = stories[storyIndex];
