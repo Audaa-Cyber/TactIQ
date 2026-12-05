@@ -17,7 +17,7 @@ export default function Home() {
   const [error, setError] = useState("");
   const [recap, setRecap] = useState<Recap | null>(null);
   const [storyIndex, setStoryIndex] = useState(0);
-  const [touchStart, setTouchStart] = useState<number | null>(null);
+  const [touchStart, setTouchStart] = useState<number | null>(null);\n  const [archivePosts, setArchivePosts] = useState<Post[]>([]);\n  const [archiveName, setArchiveName] = useState("");\n  const [archiveError, setArchiveError] = useState("");
 
 
   async function generate(e: FormEvent) {
@@ -29,9 +29,44 @@ export default function Home() {
       const res = await fetch(`/api/recap?handle=${encodeURIComponent(clean)}&year=${year}`);
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || "Couldn't retrieve this profile.");
-      setRecap(data);
+      if (archivePosts.length) {\n        const start = Date.UTC(year, 0, 1) / 1000;\n        const end = Date.UTC(year + 1, 0, 1) / 1000;\n        const archiveYear = archivePosts.filter(post => { const time = post.created_timestamp || Math.floor(Date.parse(post.created_at) / 1000); return time >= start && time < end; });\n        const merged = new Map<string, Post>();\n        [...data.posts, ...archiveYear].forEach(post => merged.set(post.id, { ...merged.get(post.id), ...post }));\n        data.posts = [...merged.values()].sort((a,b)=>(b.created_timestamp || Date.parse(b.created_at))-(a.created_timestamp || Date.parse(a.created_at)));\n        data.coverage = { ...data.coverage, complete: true, provider: "X archive + " + (data.coverage.provider || "public timeline"), note: "Your official X archive was merged with public timeline results. Archive coverage reflects the export you supplied." };\n      }\n      setRecap(data);
     } catch (err) { setError(err instanceof Error ? err.message : "Something went wrong."); }
     finally { setBusy(false); }
+  }
+
+  async function importArchive(file?: File) {
+    if (!file) return;
+    setArchiveError("");
+    try {
+      const raw = await file.text();
+      const jsonStart = raw.indexOf("[");
+      if (jsonStart < 0) throw new Error("This file does not look like an X tweets.js or JSON export.");
+      const parsed = JSON.parse(raw.slice(jsonStart));
+      if (!Array.isArray(parsed)) throw new Error("The archive file must contain a tweet array.");
+      const normalized: Post[] = parsed.map((entry: any) => {
+        const tweet = entry?.tweet || entry;
+        const created = tweet.created_at || tweet.createdAt || "";
+        const timestamp = created ? Math.floor(Date.parse(created) / 1000) : 0;
+        return {
+          id: String(tweet.id_str || tweet.id || ""),
+          text: String(tweet.full_text || tweet.text || ""),
+          created_at: created,
+          created_timestamp: timestamp,
+          likes: Number(tweet.favorite_count || tweet.like_count || 0),
+          reposts: Number(tweet.retweet_count || tweet.reposts_count || 0),
+          replies: Number(tweet.reply_count || 0),
+          views: Number(tweet.views || 0),
+          url: tweet.id_str ? `https://x.com/i/status/${tweet.id_str}` : undefined,
+        };
+      }).filter((post: Post) => post.id && post.created_timestamp > 0);
+      if (!normalized.length) throw new Error("No usable posts were found in this archive file.");
+      setArchivePosts(normalized);
+      setArchiveName(file.name);
+    } catch (error) {
+      setArchivePosts([]);
+      setArchiveName("");
+      setArchiveError(error instanceof Error ? error.message : "Could not read this archive file.");
+    }
   }
 
   const stats = useMemo(() => {
@@ -113,7 +148,7 @@ export default function Home() {
               <input id="handle" value={handle} onChange={e=>setHandle(e.target.value)} placeholder="yourusername" aria-label="X username" disabled={busy}/>
               <select value={year} onChange={e=>setYear(Number(e.target.value))} aria-label="Recap year">{Array.from({length:currentYear-2006+1},(_,i)=>currentYear-i).map(y=><option value={y} key={y}>{y}</option>)}</select>
             </div>
-            <button className="create-button" disabled={busy}>{busy ? <><span className="spinner"/> GATHERING YOUR POSTS</> : <>MAKE MY YEARBOOK <span>↗</span></>}</button>
+            <label className="archive-import"> <span>OPTIONAL: IMPORT YOUR X ARCHIVE</span><input type="file" accept=".js,.json,application/json,text/javascript" onChange={event=>importArchive(event.target.files?.[0])} disabled={busy}/><small>{archiveName ? `Loaded ${archiveName} · ${archivePosts.length.toLocaleString()} posts` : "Choose tweets.js from your official X data export."}</small></label>{archiveError && <p className="error">{archiveError}</p>}\n            <button className="create-button" disabled={busy}>{busy ? <><span className="spinner"/> GATHERING YOUR POSTS</> : <>MAKE MY YEARBOOK <span>↗</span></>}</button>
           </form>
           {error && <p className="error">{error}</p>}
           <div className="privacy-note"><span>✦</span> No login needed. Just your public posts.</div>
