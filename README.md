@@ -47,3 +47,13 @@ See the [FxEmbed API docs](https://docs.fxembed.com/api/introduction/).
 ## License
 
 MIT
+
+
+## Open-source collection integrations
+
+- **FxEmbed / FxTwitter** is the default public, no-visitor-login source.
+- **Scweet** is integrated as an optional self-hosted Python worker for deeper public timeline collection. It uses an operator-managed dedicated X session token, not visitor credentials. See [scraper service setup](scraper-service/README.md) and [data source notes](docs/DATA-SOURCES.md).
+- **twscrape** was reviewed as another authenticated scraper, but is not enabled in the public pipeline yet.
+- **tweetkit-x** is intentionally not integrated: its own documentation warns that automating a logged-in X session violates X's Terms and can put the account at risk.
+
+Set `SCRAPER_SERVICE_URL` and `SCRAPER_SERVICE_TOKEN` on the Next.js server to enable Scweet. Leave them unset to use FxEmbed only. Never expose `SCWEET_AUTH_TOKEN` to the browser or commit it.
