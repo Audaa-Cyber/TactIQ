@@ -20,7 +20,7 @@ export default function Home() {
 
   async function generate(e: FormEvent) {
     e.preventDefault();
-    const clean = handle.trim().replace(/^@/, "").replace(/^https?:\\/\\/(www\\.)?x\\.com\\//i, "").split(/[/?#]/)[0];
+    const clean = handle.trim().replace(/^@/, "").replace(/^https?:\/\/(www\.)?x\.com\//i, "").split(/[/?#]/)[0];
     if (!/^[A-Za-z0-9_]{1,15}$/.test(clean)) { setError("Enter a valid X username."); return; }
     setBusy(true); setError(""); setRecap(null); setStoryIndex(0);
     try {
