@@ -17,7 +17,10 @@ export default function Home() {
   const [error, setError] = useState("");
   const [recap, setRecap] = useState<Recap | null>(null);
   const [storyIndex, setStoryIndex] = useState(0);
-  const [touchStart, setTouchStart] = useState<number | null>(null);\n  const [archivePosts, setArchivePosts] = useState<Post[]>([]);\n  const [archiveName, setArchiveName] = useState("");\n  const [archiveError, setArchiveError] = useState("");
+  const [touchStart, setTouchStart] = useState<number | null>(null);
+  const [archivePosts, setArchivePosts] = useState<Post[]>([]);
+  const [archiveName, setArchiveName] = useState("");
+  const [archiveError, setArchiveError] = useState("");
 
 
   async function generate(e: FormEvent) {
@@ -29,7 +32,16 @@ export default function Home() {
       const res = await fetch(`/api/recap?handle=${encodeURIComponent(clean)}&year=${year}`);
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || "Couldn't retrieve this profile.");
-      if (archivePosts.length) {\n        const start = Date.UTC(year, 0, 1) / 1000;\n        const end = Date.UTC(year + 1, 0, 1) / 1000;\n        const archiveYear = archivePosts.filter(post => { const time = post.created_timestamp || Math.floor(Date.parse(post.created_at) / 1000); return time >= start && time < end; });\n        const merged = new Map<string, Post>();\n        [...data.posts, ...archiveYear].forEach(post => merged.set(post.id, { ...merged.get(post.id), ...post }));\n        data.posts = [...merged.values()].sort((a,b)=>(b.created_timestamp || Date.parse(b.created_at))-(a.created_timestamp || Date.parse(a.created_at)));\n        data.coverage = { ...data.coverage, complete: true, provider: "X archive + " + (data.coverage.provider || "public timeline"), note: "Your official X archive was merged with public timeline results. Archive coverage reflects the export you supplied." };\n      }\n      setRecap(data);
+      if (archivePosts.length) {
+        const start = Date.UTC(year, 0, 1) / 1000;
+        const end = Date.UTC(year + 1, 0, 1) / 1000;
+        const archiveYear = archivePosts.filter(post => { const time = post.created_timestamp || Math.floor(Date.parse(post.created_at) / 1000); return time >= start && time < end; });
+        const merged = new Map<string, Post>();
+        [...data.posts, ...archiveYear].forEach(post => merged.set(post.id, { ...merged.get(post.id), ...post }));
+        data.posts = [...merged.values()].sort((a,b)=>(b.created_timestamp || Date.parse(b.created_at))-(a.created_timestamp || Date.parse(a.created_at)));
+        data.coverage = { ...data.coverage, complete: true, provider: "X archive + " + (data.coverage.provider || "public timeline"), note: "Your official X archive was merged with public timeline results. Archive coverage reflects the export you supplied." };
+      }
+      setRecap(data);
     } catch (err) { setError(err instanceof Error ? err.message : "Something went wrong."); }
     finally { setBusy(false); }
   }
@@ -86,7 +98,11 @@ export default function Home() {
     const stop = new Set(["the","and","for","you","that","this","with","are","was","but","have","from","your","just","not","what","when","how","its","it's","they","their","our","all","can","will","about","into","out","one","who","get","got","like","more","than","been","being","http","https","t","co"]);
     posts.forEach(p => (p.text.toLowerCase().match(/[a-z][a-z0-9_]{3,}/g) || []).forEach(w => { if (!stop.has(w)) words.set(w, (words.get(w)||0)+1); }));
     const topWords = [...words.entries()].sort((a,b)=>b[1]-a[1]).slice(0,5);
-    const hashtagCounts = new Map<string, number>();\n    posts.forEach(post => (post.text.match(/#[\\p{L}\\p{N}_]+/gu) || []).forEach(tag => { const key = tag.toLowerCase(); hashtagCounts.set(key, (hashtagCounts.get(key)||0)+1); }));\n    const topHashtags = [...hashtagCounts.entries()].sort((a,b)=>b[1]-a[1]).slice(0,5);\n    const views = posts.reduce((sum, post) => sum + (post.views || 0), 0);\n    return { count: posts.length, busiest, longestStreak, likes: total("likes"), reposts: total("reposts"), replies: total("replies"), views, topHashtags, months, best, active, topWords, avg: posts.length ? Math.round((total("likes")+total("reposts")+total("replies"))/posts.length) : 0 };
+    const hashtagCounts = new Map<string, number>();
+    posts.forEach(post => (post.text.match(/#[\p{L}\p{N}_]+/gu) || []).forEach(tag => { const key = tag.toLowerCase(); hashtagCounts.set(key, (hashtagCounts.get(key)||0)+1); }));
+    const topHashtags = [...hashtagCounts.entries()].sort((a,b)=>b[1]-a[1]).slice(0,5);
+    const views = posts.reduce((sum, post) => sum + (post.views || 0), 0);
+    return { count: posts.length, busiest, longestStreak, likes: total("likes"), reposts: total("reposts"), replies: total("replies"), views, topHashtags, months, best, active, topWords, avg: posts.length ? Math.round((total("likes")+total("reposts")+total("replies"))/posts.length) : 0 };
   }, [recap]);
 
   const stories = useMemo(() => {
@@ -148,7 +164,8 @@ export default function Home() {
               <input id="handle" value={handle} onChange={e=>setHandle(e.target.value)} placeholder="yourusername" aria-label="X username" disabled={busy}/>
               <select value={year} onChange={e=>setYear(Number(e.target.value))} aria-label="Recap year">{Array.from({length:currentYear-2006+1},(_,i)=>currentYear-i).map(y=><option value={y} key={y}>{y}</option>)}</select>
             </div>
-            <label className="archive-import"> <span>OPTIONAL: IMPORT YOUR X ARCHIVE</span><input type="file" accept=".js,.json,application/json,text/javascript" onChange={event=>importArchive(event.target.files?.[0])} disabled={busy}/><small>{archiveName ? `Loaded ${archiveName} · ${archivePosts.length.toLocaleString()} posts` : "Choose tweets.js from your official X data export."}</small></label>{archiveError && <p className="error">{archiveError}</p>}\n            <button className="create-button" disabled={busy}>{busy ? <><span className="spinner"/> GATHERING YOUR POSTS</> : <>MAKE MY YEARBOOK <span>↗</span></>}</button>
+            <label className="archive-import"> <span>OPTIONAL: IMPORT YOUR X ARCHIVE</span><input type="file" accept=".js,.json,application/json,text/javascript" onChange={event=>importArchive(event.target.files?.[0])} disabled={busy}/><small>{archiveName ? `Loaded ${archiveName} · ${archivePosts.length.toLocaleString()} posts` : "Choose tweets.js from your official X data export."}</small></label>{archiveError && <p className="error">{archiveError}</p>}
+            <button className="create-button" disabled={busy}>{busy ? <><span className="spinner"/> GATHERING YOUR POSTS</> : <>MAKE MY YEARBOOK <span>↗</span></>}</button>
           </form>
           {error && <p className="error">{error}</p>}
           <div className="privacy-note"><span>✦</span> No login needed. Just your public posts.</div>
@@ -205,7 +222,8 @@ export default function Home() {
           <article className="number-feature"><span>POSTS PUBLISHED</span><strong>{fmt(stats!.count)}</strong><small>little pieces of you, out in the world</small></article>
           <article><span>LIKES RECEIVED</span><strong>{fmt(stats!.likes)}</strong><small>on collected posts</small></article>
           <article><span>REPOSTS</span><strong>{fmt(stats!.reposts)}</strong><small>on collected posts</small></article>
-          <article><span>REPLIES</span><strong>{fmt(stats!.replies)}</strong><small>on collected posts</small></article>\n          <article><span>VIEWS REPORTED</span><strong>{fmt(stats!.views)}</strong><small>only where the source exposes them</small></article>
+          <article><span>REPLIES</span><strong>{fmt(stats!.replies)}</strong><small>on collected posts</small></article>
+          <article><span>VIEWS REPORTED</span><strong>{fmt(stats!.views)}</strong><small>only where the source exposes them</small></article>
           <article><span>AVG. ENGAGEMENT</span><strong>{fmt(stats!.avg)}</strong><small>interactions per post</small></article>
         </div>
         <div className="recap-insights">
