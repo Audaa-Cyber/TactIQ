@@ -55,9 +55,12 @@ export default function Home() {
       if (jsonStart < 0) throw new Error("This file does not look like an X tweets.js or JSON export.");
       const parsed = JSON.parse(raw.slice(jsonStart));
       if (!Array.isArray(parsed)) throw new Error("The archive file must contain a tweet array.");
-      const normalized: Post[] = parsed.map((entry: any) => {
-        const tweet = entry?.tweet || entry;
-        const created = tweet.created_at || tweet.createdAt || "";
+      const entries = parsed as Array<Record<string, unknown>>;
+      const normalized: Post[] = entries.map(entry => {
+        const nested = entry.tweet;
+        const tweet = nested && typeof nested === "object" ? nested as Record<string, unknown> : entry;
+        const createdValue = tweet.created_at ?? tweet.createdAt;
+        const created = typeof createdValue === "string" ? createdValue : "";
         const timestamp = created ? Math.floor(Date.parse(created) / 1000) : 0;
         return {
           id: String(tweet.id_str || tweet.id || ""),
