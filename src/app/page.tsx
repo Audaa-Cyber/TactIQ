@@ -17,7 +17,7 @@ export default function Home() {
   const [error, setError] = useState("");
   const [recap, setRecap] = useState<Recap | null>(null);
   const [storyIndex, setStoryIndex] = useState(0);
-  const [touchStart, setTouchStart] = useState<number | null>(null);
+  const [touchStart, setTouchStart] = useState(-1);
   const [archivePosts, setArchivePosts] = useState<Post[]>([]);
   const [archiveName, setArchiveName] = useState("");
   const [archiveError, setArchiveError] = useState("");
@@ -186,7 +186,7 @@ export default function Home() {
         <section className="story-deck" aria-label="Shareable recap stories">
           <div className="story-topline"><span>YOUR YEAR, IN LITTLE CHAPTERS</span><span>{String(storyIndex+1).padStart(2,"0")} / {String(stories.length).padStart(2,"0")}</span></div>
           <div className="story-progress" aria-hidden="true">{stories.map((story,i)=><span key={story.eyebrow} className={i<=storyIndex?"filled":""}/>)}</div>
-          <div className="story-card" key={storyIndex} onTouchStart={event=>setTouchStart(event.touches[0].clientX)} onTouchEnd={event=>{if(touchStart===null)return;const delta=event.changedTouches[0].clientX-touchStart;if(Math.abs(delta)>45)setStoryIndex(index=>Math.max(0,Math.min(stories.length-1,index+(delta<0?1:-1))));setTouchStart(null);}}>
+          <div className="story-card" key={storyIndex} onTouchStart={event=>setTouchStart(event.touches[0].clientX)} onTouchEnd={event=>{if(touchStart<0)return;const delta=event.changedTouches[0].clientX-touchStart;if(Math.abs(delta)>45)setStoryIndex(index=>Math.max(0,Math.min(stories.length-1,index+(delta<0?1:-1))));setTouchStart(-1);}}>
             <div className="story-decoration story-decoration-a">✳</div><div className="story-decoration story-decoration-b">✳</div>
             <span className="story-eyebrow">{stories[storyIndex]?.eyebrow}</span>
             <strong className="story-value">{stories[storyIndex]?.value}</strong>
