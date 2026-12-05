@@ -41,7 +41,7 @@ export async function GET(request: NextRequest) {
       const data = await fetchJson(`${API}/profile/${encodeURIComponent(handle)}/statuses?${params.toString()}`);
       const results: ApiPost[] = Array.isArray(data.results) ? data.results : [];
       pages += 1;
-      if (!results.length) { reachedYearStart = true; break; }
+      if (!results.length) break;
       for (const post of results) {
         const timestamp = post.created_timestamp || (post.created_at ? Math.floor(new Date(post.created_at).getTime()/1000) : 0);
         if (timestamp >= start && timestamp < end && post.id) posts.set(post.id, post);
