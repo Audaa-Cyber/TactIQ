@@ -4,7 +4,7 @@ export const runtime = "nodejs";
 export const maxDuration = 60;
 
 type ApiPost = { type?: string; id?: string; text?: string; created_at?: string; created_timestamp?: number; likes?: number; reposts?: number; replies?: number; views?: number; url?: string };
-type ApiProfile = { name?: string; screen_name?: string; avatar_url?: string | null; banner_url?: string | null; description?: string; followers?: number; following?: number; statuses?: number };
+type ApiProfile = { protected?: boolean; name?: string; screen_name?: string; avatar_url?: string | null; banner_url?: string | null; description?: string; followers?: number; following?: number; statuses?: number };
 
 const API = "https://api.fxtwitter.com/2";
 const PAGE_SIZE = 100;
