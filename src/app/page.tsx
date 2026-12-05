@@ -11,7 +11,8 @@ const monthNames = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct",
 
 export default function Home() {
   const [handle, setHandle] = useState("");
-  const [year, setYear] = useState(2026);
+  const currentYear = new Date().getFullYear();
+  const [year, setYear] = useState(currentYear);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [recap, setRecap] = useState<Recap | null>(null);
@@ -19,9 +20,9 @@ export default function Home() {
 
   async function generate(e: FormEvent) {
     e.preventDefault();
-    const clean = handle.trim().replace(/^@/, "").replace(/https?:\\/\\/(www\\.)?x\\.com\\//, "").split(/[/?#]/)[0];
+    const clean = handle.trim().replace(/^@/, "").replace(/^https?:\\/\\/(www\\.)?x\\.com\\//i, "").split(/[/?#]/)[0];
     if (!/^[A-Za-z0-9_]{1,15}$/.test(clean)) { setError("Enter a valid X username."); return; }
-    setBusy(true); setError(""); setRecap(null);
+    setBusy(true); setError(""); setRecap(null); setStoryIndex(0);
     try {
       const res = await fetch(`/api/recap?handle=${encodeURIComponent(clean)}&year=${year}`);
       const data = await res.json();
@@ -35,7 +36,7 @@ export default function Home() {
     if (!recap) return null;
     const posts = recap.posts;
     const total = (key: "likes" | "reposts" | "replies") => posts.reduce((sum, p) => sum + (p[key] || 0), 0);
-    const months = monthNames.map((name, i) => ({ name, count: posts.filter(p => new Date(p.created_at).getMonth() === i).length }));
+    const months = monthNames.map((name, i) => ({ name, count: posts.filter(p => { const d = new Date(p.created_at); return d.getUTCMonth() === i && d.getUTCFullYear() === recap.year; }).length }));
     const best = [...posts].sort((a,b) => (b.likes || 0) - (a.likes || 0))[0];
     const active = [...months].sort((a,b) => b.count-a.count)[0];
     const dayCounts = new Map<string, number>();
@@ -98,7 +99,7 @@ export default function Home() {
             <div className="lookup-row">
               <span className="input-at">@</span>
               <input id="handle" value={handle} onChange={e=>setHandle(e.target.value)} placeholder="yourusername" aria-label="X username" disabled={busy}/>
-              <select value={year} onChange={e=>setYear(Number(e.target.value))} aria-label="Recap year"><option value="2026">2026</option><option value="2025">2025</option><option value="2024">2024</option></select>
+              <select value={year} onChange={e=>setYear(Number(e.target.value))} aria-label="Recap year">{Array.from({length:currentYear-2006+1},(_,i)=>currentYear-i).map(y=><option value={y} key={y}>{y}</option>)}</select>
             </div>
             <button className="create-button" disabled={busy}>{busy ? <><span className="spinner"/> GATHERING YOUR POSTS</> : <>MAKE MY YEARBOOK <span>↗</span></>}</button>
           </form>
@@ -117,7 +118,7 @@ export default function Home() {
         </div>
         <div className="card-foot"><span>MADE OF MOMENTS, BIG & SMALL</span><span>EST. 2026&nbsp; · &nbsp;01</span></div>
       </section> : <section className="recap-card">
-        <div className="recap-toolbar"><button onClick={()=>setRecap(null)}>← START OVER</button><span>YOUR YEARBOOK · {year}</span><button onClick={()=>window.print()}>SAVE RECAP ↗</button></div>
+        <div className="recap-toolbar"><button onClick={()=>{setRecap(null);setStoryIndex(0);}}>← START OVER</button><span>YOUR YEARBOOK · {year}</span><button onClick={()=>window.print()}>SAVE RECAP ↗</button></div>
         <section className="story-deck" aria-label="Shareable recap stories">
           <div className="story-topline"><span>YOUR YEAR, IN LITTLE CHAPTERS</span><span>{String(storyIndex+1).padStart(2,"0")} / {String(stories.length).padStart(2,"0")}</span></div>
           <div className="story-card" key={storyIndex}>
@@ -160,12 +161,12 @@ export default function Home() {
           <article><span>AVG. ENGAGEMENT</span><strong>{fmt(stats!.avg)}</strong><small>interactions per post</small></article>
         </div>
         <div className="recap-insights">
-          <article className="insight-card activity-card"><span className="section-index">01 / YOUR RHYTHM</span><h2>You came alive<br/>in <i>{stats!.active.name}.</i></h2><div className="month-bars">{stats!.months.map(m=><div key={m.name}><span className="month-bar" style={{height:`${Math.max(4,(m.count/Math.max(1,...stats!.months.map(x=>x.count)))*100)}%`}}/><small>{m.name}</small></div>)}</div></article>
+          <article className="insight-card activity-card"><span className="section-index">01 / YOUR RHYTHM</span><h2>{stats!.count ? <>You came alive<br/>in <i>{stats!.active.name}.</i></> : <>Your year is<br/><i>still unwritten.</i></>}</h2><div className="month-bars">{stats!.months.map(m=><div key={m.name}><span className="month-bar" style={{height:`${Math.max(4,(m.count/Math.max(1,...stats!.months.map(x=>x.count)))*100)}%`}}/><small>{m.name}</small></div>)}</div></article>
           <article className="insight-card words-card"><span className="section-index">02 / YOUR VOCABULARY</span><h2>Your words,<br/><i>on repeat.</i></h2><div className="word-cloud">{stats!.topWords.length ? stats!.topWords.map(([w,n],i)=><span className={i===0?"word-main":""} key={w}>{w}<sup>{n}</sup></span>) : <p>Not enough text to find a pattern yet.</p>}</div></article>
         </div>
         {stats!.best && <article className="top-post"><span className="section-index">03 / THE ONE THAT TRAVELLED</span><h2>{stats!.best.text}</h2><div className="post-stats"><span>♥ {fmt(stats!.best.likes||0)}</span><span>↻ {fmt(stats!.best.reposts||0)}</span><span>{new Date(stats!.best.created_at).toLocaleDateString()}</span>{stats!.best.url && <a href={stats!.best.url} target="_blank" rel="noreferrer">READ POST ↗</a>}</div></article>}
         <p className="data-note">Based on {recap.posts.length.toLocaleString()} public posts returned by FxEmbed. {recap.coverage.complete ? "We reached the beginning of the year in the available timeline." : "This is a partial sample, not a complete account archive."} Engagement totals reflect current visible counts, not counts at publication.</p>
-        <button className="create-button again-button" onClick={()=>{setRecap(null);setHandle("")}}>MAKE ANOTHER YEARBOOK ↗</button>
+        <button className="create-button again-button" onClick={()=>{setRecap(null);setHandle("");setStoryIndex(0);}}>MAKE ANOTHER YEARBOOK ↗</button>
       </section>}
       <footer className="page-footer"><span>YEARBOOK © {year}</span><span>INDEPENDENT PROJECT · NOT AFFILIATED WITH X</span><span>PUBLIC DATA · NO LOGIN</span></footer>
     </main>
