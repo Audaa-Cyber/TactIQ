@@ -15,6 +15,7 @@ export default function Home() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [recap, setRecap] = useState<Recap | null>(null);
+  const [storyIndex, setStoryIndex] = useState(0);
 
   async function generate(e: FormEvent) {
     e.preventDefault();
@@ -49,6 +50,35 @@ export default function Home() {
     const topWords = [...words.entries()].sort((a,b)=>b[1]-a[1]).slice(0,5);
     return { count: posts.length, busiest, longestStreak, likes: total("likes"), reposts: total("reposts"), replies: total("replies"), months, best, active, topWords, avg: posts.length ? Math.round((total("likes")+total("reposts")+total("replies"))/posts.length) : 0 };
   }, [recap]);
+
+  const stories = useMemo(() => {
+    if (!stats || !recap) return [];
+    const bestText = stats.best?.text || "Your posts made the year.";
+    return [
+      { eyebrow: "YOUR YEAR IN POSTS", value: fmt(stats.count), title: "You had a lot to say.", detail: `${fmt(stats.count)} posts collected from @${recap.profile.screen_name} in ${year}.` },
+      { eyebrow: "THE LOVE CAME BACK", value: fmt(stats.likes), title: "People showed some love.", detail: "Likes on collected public posts. Counts reflect what is visible now." },
+      { eyebrow: "CONSISTENCY LOOKS GOOD", value: String(stats.longestStreak), title: "Days in a row.", detail: "Your longest posting streak, based on consecutive days with at least one collected post." },
+      { eyebrow: "THE BUSIEST DAY", value: stats.busiest ? new Date(stats.busiest[0]+"T12:00:00").toLocaleDateString("en",{day:"numeric",month:"short"}) : "—", title: stats.busiest ? `${stats.busiest[1]} posts. One day.` : "A quiet one.", detail: "Your most active posting day in the collected timeline." },
+      { eyebrow: "THE POST THAT TRAVELLED", value: stats.best ? fmt(stats.best.likes || 0) : "—", title: "Your most-liked post.", detail: bestText.slice(0,150) }
+    ];
+  }, [stats, recap, year]);
+
+  async function downloadStory() {
+    const story = stories[storyIndex];
+    if (!story || !recap) return;
+    const escape = (value: string) => value.replace(/[&<>"]/g, char => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;" }[char] || char));
+    const wrap = (value: string, max: number) => {
+      const words=value.split(/\s+/); const lines:string[]=[]; let line="";
+      words.forEach(word=>{if((line+" "+word).trim().length>max&&line){lines.push(line);line=word;}else line=(line+" "+word).trim();});
+      if(line)lines.push(line); return lines.slice(0,4);
+    };
+    const titleLines=wrap(story.title,25), detailLines=wrap(story.detail,48);
+    const svg=`<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="1350" viewBox="0 0 1080 1350"><rect width="1080" height="1350" fill="#2945f5"/><g opacity=".42" fill="#9eaeff">${Array.from({length:12},(_,i)=>`<rect x="940" y="890" width="18" height="280" rx="9" transform="rotate(${i*15-82} 950 1170)"/>`).join("")}</g><circle cx="120" cy="120" r="42" fill="none" stroke="#b9c5ff" stroke-width="3"/><text x="120" y="132" fill="#fff" font-family="Arial,sans-serif" font-size="36" font-weight="700" text-anchor="middle">x</text><text x="80" y="270" fill="#d4dcff" font-family="Arial,sans-serif" font-size="25" font-weight="700" letter-spacing="8">${escape(story.eyebrow)}</text><text x="65" y="610" fill="#fff" font-family="Arial,sans-serif" font-size="${String(story.value).length>8?150:220}" font-weight="900" letter-spacing="-10">${escape(story.value)}</text><text x="80" y="730" fill="#fff" font-family="Arial,sans-serif" font-size="62" font-weight="800">${titleLines.map((line,i)=>`<tspan x="80" dy="${i===0?0:72}">${escape(line)}</tspan>`).join("")}</text><rect x="55" y="900" width="970" height="300" rx="42" fill="#fff"/><text x="100" y="980" fill="#666" font-family="Arial,sans-serif" font-size="22" font-weight="700" letter-spacing="6">A LITTLE CONTEXT</text><text x="100" y="1050" fill="#171717" font-family="Arial,sans-serif" font-size="31" font-weight="500">${detailLines.map((line,i)=>`<tspan x="100" dy="${i===0?0:44}">${escape(line)}</tspan>`).join("")}</text><text x="80" y="1290" fill="#d4dcff" font-family="Arial,sans-serif" font-size="20" letter-spacing="4">YEARBOOK · @${escape(recap.profile.screen_name)} · ${year}</text><text x="1000" y="1290" fill="#fff" font-family="Arial,sans-serif" font-size="20" text-anchor="end">${storyIndex+1} / ${stories.length}</text></svg>`;
+    const url=URL.createObjectURL(new Blob([svg],{type:"image/svg+xml;charset=utf-8"}));
+    const image=new Image();
+    image.onload=()=>{const canvas=document.createElement("canvas");canvas.width=1080;canvas.height=1350;const ctx=canvas.getContext("2d");if(!ctx){URL.revokeObjectURL(url);return;}ctx.drawImage(image,0,0);canvas.toBlob(file=>{if(!file){URL.revokeObjectURL(url);return;}const fileUrl=URL.createObjectURL(file);const a=document.createElement("a");a.href=fileUrl;a.download=`yearbook-${recap.profile.screen_name}-${year}-${storyIndex+1}.png`;a.click();URL.revokeObjectURL(fileUrl);URL.revokeObjectURL(url);},"image/png");};
+    image.onerror=()=>URL.revokeObjectURL(url); image.src=url;
+  }
 
   return (
     <main className="page-shell">
@@ -88,6 +118,22 @@ export default function Home() {
         <div className="card-foot"><span>MADE OF MOMENTS, BIG & SMALL</span><span>EST. 2026&nbsp; · &nbsp;01</span></div>
       </section> : <section className="recap-card">
         <div className="recap-toolbar"><button onClick={()=>setRecap(null)}>← START OVER</button><span>YOUR YEARBOOK · {year}</span><button onClick={()=>window.print()}>SAVE RECAP ↗</button></div>
+        <section className="story-deck" aria-label="Shareable recap stories">
+          <div className="story-topline"><span>YOUR YEAR, IN LITTLE CHAPTERS</span><span>{String(storyIndex+1).padStart(2,"0")} / {String(stories.length).padStart(2,"0")}</span></div>
+          <div className="story-card" key={storyIndex}>
+            <div className="story-decoration story-decoration-a">✳</div><div className="story-decoration story-decoration-b">✳</div>
+            <span className="story-eyebrow">{stories[storyIndex]?.eyebrow}</span>
+            <strong className="story-value">{stories[storyIndex]?.value}</strong>
+            <h2>{stories[storyIndex]?.title}</h2><p>{stories[storyIndex]?.detail}</p>
+            <span className="story-brand">YEARBOOK · @{recap.profile.screen_name} · {year}</span>
+          </div>
+          <div className="story-controls">
+            <button onClick={()=>setStoryIndex(i=>Math.max(0,i-1))} disabled={storyIndex===0}>← PREVIOUS</button>
+            <div className="story-dots">{stories.map((s,i)=><button key={s.eyebrow} aria-label={`Go to story ${i+1}`} className={i===storyIndex?"active":""} onClick={()=>setStoryIndex(i)}/>)}</div>
+            <button onClick={()=>setStoryIndex(i=>Math.min(stories.length-1,i+1))} disabled={storyIndex===stories.length-1}>NEXT →</button>
+          </div>
+          <button className="story-download" onClick={downloadStory}>↓ DOWNLOAD THIS STORY AS PNG</button>
+        </section>
         <div className="recap-profile">
           <img src={recap.profile.avatar_url || ""} alt=""/>
           <div><strong>{recap.profile.name}</strong><span>@{recap.profile.screen_name}</span></div>
