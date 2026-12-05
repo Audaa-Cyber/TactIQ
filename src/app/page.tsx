@@ -68,7 +68,7 @@ export default function Home() {
           reposts: Number(tweet.retweet_count || tweet.reposts_count || 0),
           replies: Number(tweet.reply_count || 0),
           views: Number(tweet.views || 0),
-          url: tweet.id_str ? `https://x.com/i/status/${tweet.id_str}` : undefined,
+          url: tweet.id_str ? `https://x.com/i/status/${String(tweet.id_str)}` : undefined,
         };
       }).filter((post: Post) => post.id && post.created_timestamp > 0);
       if (!normalized.length) throw new Error("No usable posts were found in this archive file.");
