@@ -21,13 +21,17 @@ Yearbook keeps end users anonymous. No visitor is asked to sign in to X, paste c
 - Scweet relies on undocumented X web endpoints and cookies can expire. X may rate-limit or lock accounts. Do not use a personal account.
 - Keep this service private and protect it with `SCRAPER_SERVICE_TOKEN`.
 
-## Reviewed but not enabled
+## Integrated fallback providers
 
 ### twscrape
 
 https://github.com/vladkens/twscrape
 
-Useful Python scraper with account-pool management and timeline/search methods. It requires authenticated X accounts. It is not wired into the public app because adding another session-based scraper increases credential and account-risk surface. Can be added as a second isolated worker after Scweet is tested.
+- Open-source project: https://github.com/vladkens/twscrape
+- Added as a second endpoint in the isolated FastAPI service.
+- Uses its account pool and public timeline/replies iterator.
+- Requires operator-managed `auth_token` + `ct0` sessions in server-only `TWSCRAPE_COOKIES_JSON`.
+- X can rate-limit, lock, or suspend authenticated sessions. It is an optional fallback, not a guaranteed source.
 
 ### tweetkit-x
 
