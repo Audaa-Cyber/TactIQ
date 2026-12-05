@@ -1,6 +1,6 @@
-# Yearbook optional Scweet service
+# Yearbook optional scraper service
 
-This service is optional. The main Next.js app works without it using the public FxEmbed API.
+This service is optional. The main Next.js app works without it using the public FxEmbed API. When configured, Yearbook merges and deduplicates results from each available provider.
 
 ## Run locally
 
