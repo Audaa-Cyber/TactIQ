@@ -53,3 +53,7 @@
 .story-card{touch-action:pan-y;user-select:none}
 .story-controls button:focus-visible,.story-dots button:focus-visible,.story-download:focus-visible{outline:2px solid #2945f5;outline-offset:4px}
 @media(prefers-reduced-motion:reduce){.story-card{animation:none}.story-progress span{transition:none}*{scroll-behavior:auto!important}}
+
+.archive-import{display:flex;flex-direction:column;gap:8px;margin:16px 0 10px;padding:14px;border:1px dashed #cfc5b6;border-radius:6px;color:#81796d;font:9px var(--mono);letter-spacing:.08em}
+.archive-import input{max-width:100%;font:11px var(--sans);letter-spacing:0;color:#5e5a53}
+.archive-import small{font:10px/1.5 var(--sans);letter-spacing:0;color:#9b9285}
