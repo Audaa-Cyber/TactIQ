@@ -1,16 +1,22 @@
-# X Wrapped
+# Yearbook
+
+A visual, no-login year-in-review for public X profiles.
 
 A no-login, public-profile recap for X. Enter a handle, collect the public timeline pages exposed by FxEmbed, and calculate a year-in-review in the browser.
 
 ## Current status
 
-Early MVP. The UI and first collection pipeline are in place. Historical coverage depends on what the upstream provider makes available for a given account. The app explicitly labels partial results and does not claim that a sample is a complete archive.
+Early MVP. The app collects public timeline data and turns it into an editorial recap with interactive story cards. Historical coverage depends on what the upstream provider makes available for a given account. The app labels partial results and does not claim that a sample is a complete archive.
 
 ## Stack
 
 - Next.js 15 / React 19 / TypeScript
 - FxEmbed public FxTwitter API
 - No database, user accounts, or persistent storage
+- Swipe, keyboard, and button navigation between recap stories
+- Download individual story cards as 1080 × 1350 PNG files
+- Responsive story layout with reduced-motion support
+- GitHub Actions checks for linting and production builds
 
 ## Run locally
 
