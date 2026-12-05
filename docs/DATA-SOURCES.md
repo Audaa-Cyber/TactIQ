@@ -12,7 +12,7 @@ Yearbook keeps end users anonymous. No visitor is asked to sign in to X, paste c
 - No user account, cookie, or API key is requested from visitors.
 - Timeline depth and historical availability depend on the upstream public endpoint.
 
-### Scweet (optional self-hosted deep-collection adapter)
+### Scweet (first authenticated fallback)
 
 - Open-source project: https://github.com/Altimis/Scweet
 - MIT licensed; current project exposes profile timelines, replies, tweet metrics including views, and date/search capabilities.
@@ -23,7 +23,7 @@ Yearbook keeps end users anonymous. No visitor is asked to sign in to X, paste c
 
 ## Integrated fallback providers
 
-### twscrape
+### twscrape (second authenticated fallback)
 
 https://github.com/vladkens/twscrape
 
