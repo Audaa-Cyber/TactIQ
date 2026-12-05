@@ -1,6 +1,6 @@
 "use client";
 
-import { FormEvent, useMemo, useState } from "react";
+import { FormEvent, useEffect, useMemo, useState } from "react";
 
 type Post = { id: string; text: string; created_at: string; created_timestamp?: number; likes?: number; reposts?: number; replies?: number; views?: number; url?: string };
 type Profile = { name: string; screen_name: string; avatar_url?: string | null; banner_url?: string | null; description?: string; followers?: number; following?: number; statuses?: number };
@@ -17,6 +17,17 @@ export default function Home() {
   const [error, setError] = useState("");
   const [recap, setRecap] = useState<Recap | null>(null);
   const [storyIndex, setStoryIndex] = useState(0);
+  const [touchStart, setTouchStart] = useState<number | null>(null);
+
+  useEffect(() => {
+    if (!recap) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "ArrowRight") setStoryIndex(index => Math.min(stories.length - 1, index + 1));
+      if (event.key === "ArrowLeft") setStoryIndex(index => Math.max(0, index - 1));
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [recap, stories.length]);
 
   async function generate(e: FormEvent) {
     e.preventDefault();
@@ -121,7 +132,8 @@ export default function Home() {
         <div className="recap-toolbar"><button onClick={()=>{setRecap(null);setStoryIndex(0);}}>← START OVER</button><span>YOUR YEARBOOK · {year}</span><button onClick={()=>window.print()}>SAVE RECAP ↗</button></div>
         <section className="story-deck" aria-label="Shareable recap stories">
           <div className="story-topline"><span>YOUR YEAR, IN LITTLE CHAPTERS</span><span>{String(storyIndex+1).padStart(2,"0")} / {String(stories.length).padStart(2,"0")}</span></div>
-          <div className="story-card" key={storyIndex}>
+          <div className="story-progress" aria-hidden="true">{stories.map((story,i)=><span key={story.eyebrow} className={i<=storyIndex?"filled":""}/>)}</div>
+          <div className="story-card" key={storyIndex} onTouchStart={event=>setTouchStart(event.touches[0].clientX)} onTouchEnd={event=>{if(touchStart===null)return;const delta=event.changedTouches[0].clientX-touchStart;if(Math.abs(delta)>45)setStoryIndex(index=>Math.max(0,Math.min(stories.length-1,index+(delta<0?1:-1))));setTouchStart(null);}}>
             <div className="story-decoration story-decoration-a">✳</div><div className="story-decoration story-decoration-b">✳</div>
             <span className="story-eyebrow">{stories[storyIndex]?.eyebrow}</span>
             <strong className="story-value">{stories[storyIndex]?.value}</strong>
